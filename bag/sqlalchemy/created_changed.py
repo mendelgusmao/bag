@@ -11,8 +11,8 @@ Usage::
 
 from datetime import datetime
 
-from sqlalchemy import Column, DateTime, event
-
+from sqlalchemy import DateTime, event
+from sqlalchemy.orm import Mapped, mapped_column
 
 class CreatedChanged:
     """Mixin class that adds ``created`` and ``changed`` columns.
@@ -20,8 +20,8 @@ class CreatedChanged:
     Must be used together with the ``@created_changed`` class decorator.
     """
 
-    created = Column(DateTime, nullable=False)
-    changed = Column(DateTime, nullable=False)
+    created: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    changed: Mapped[datetime] = mapped_column(DateTime, nullable=False)
 
 
 def created_changed(cls):  # noqa

@@ -5,7 +5,7 @@ from datetime import datetime
 from typing import Tuple, Union
 
 from sqlalchemy import Table, Column, ForeignKey, Sequence
-from sqlalchemy.orm import backref as _backref, class_mapper, ColumnProperty
+from sqlalchemy.orm import backref as _backref, class_mapper, ColumnProperty, Mapped, mapped_column
 from sqlalchemy.orm.attributes import CollectionAttributeImpl, ScalarObjectAttributeImpl
 from sqlalchemy.orm.dynamic import DynamicAttributeImpl
 from sqlalchemy.ext.declarative import declared_attr
@@ -20,9 +20,9 @@ from ..web import gravatar_image
 CASC = "all, delete-orphan"
 
 
-def now_column(nullable: bool = False, **k) -> Column:
+def now_column(nullable: bool = False, **k) -> Mapped[datetime]:
     """Return a DateTime column that defaults to utcnow."""
-    return Column(DateTime, default=datetime.utcnow, nullable=nullable, **k)
+    return mapped_column(DateTime, default=datetime.utcnow, nullable=nullable, **k)
 
 
 def get_col(model, attribute_name):
@@ -120,8 +120,17 @@ def fk_rel(
         cascade = CASC
         passive_deletes = True
     else:
-        cascade = False  # meaning "save-update, merge"
+        cascade = None
         passive_deletes = False
+
+    backref_kwargs = {
+        "passive_deletes": passive_deletes,
+        "order_by": order_by,
+        "lazy": lazy,
+    }
+
+    if cascade is not None:
+        backref_kwargs["cascade"] = cascade
 
     return (
         fk(
@@ -136,10 +145,7 @@ def fk_rel(
             cls,
             backref=_backref(
                 backref,
-                cascade=cascade,
-                passive_deletes=passive_deletes,
-                order_by=order_by,
-                lazy=lazy,
+                **backref_kwargs,
             ),
         )
         if backref
@@ -343,7 +349,7 @@ class ID:
     @declared_attr
     def id(cls):
         """Primary key column for your model."""
-        return Column(Integer, autoincrement=True, primary_key=True)
+        return mapped_column(Integer, autoincrement=True, primary_key=True)
 
 
 class Names:
@@ -351,11 +357,11 @@ class Names:
 
     @declared_attr
     def full_name(cls):  # noqa
-        return Column(Unicode(120), nullable=False)
+        return mapped_column(Unicode(120), nullable=False)
 
     @declared_attr
     def short_name(cls):  # noqa
-        return Column(Unicode(16), nullable=False)
+        return mapped_column(Unicode(16), nullable=False)
 
     @property
     def display_name(self):  # noqa
@@ -376,12 +382,12 @@ class AddressBase:
     # __tablename__ = 'customer'
 
     # pk = pk(__tablename__)
-    street = Column("street", Unicode(160), default="")
-    district = Column("district", Unicode(80), default="")
-    city = Column("city", Unicode(80), default="")
-    province = Column("province", Unicode(40), default="")
-    country_code = Column("country_code", Unicode(2), default="")
-    postal_code = Column("postal_code", Unicode(16), default="", doc="Zip code")
+    street: Mapped[str] = mapped_column(Unicode(160), default="")
+    district: Mapped[str] = mapped_column(Unicode(80), default="")
+    city: Mapped[str] = mapped_column(Unicode(80), default="")
+    province: Mapped[str] = mapped_column(Unicode(40), default="")
+    country_code: Mapped[str] = mapped_column(Unicode(2), default="")
+    postal_code: Mapped[str] = mapped_column(Unicode(16), default="", doc="Zip code")
     # kind = Column(Unicode(1), default='',
     #     doc="c for commercial, r for residential")
     # charge = Column(Boolean, default=False,
@@ -404,8 +410,8 @@ class EmailParts:
                               name='customer_email_key'), {})
     """
 
-    email_local = Column("email_local", Unicode(160), nullable=False)
-    email_domain = Column("email_domain", Unicode(255), nullable=False)
+    email_local: Mapped[str] = mapped_column(Unicode(160), nullable=False)
+    email_domain: Mapped[str] = mapped_column(Unicode(255), nullable=False)
 
     @hybrid_property
     def email(self):
