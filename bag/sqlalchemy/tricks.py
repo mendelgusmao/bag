@@ -49,6 +49,8 @@ def col(attrib):
     (type of the attributes of model classes),
     return the corresponding column. E.g.: ``col(User.email)``
     """
+    if not attrib:
+        return None
     return attrib.property.columns[0]
 
 
